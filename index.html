@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NEU: World War Z — Đại học Kinh tế Quốc dân</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Sniper Scope Overlay (M14 EBR ADS) -->
+  <div id="scope-overlay" class="hidden">
+    <div class="scope-ring"></div>
+    <div class="scope-line-h"></div>
+    <div class="scope-line-v"></div>
+    <div class="scope-dot"></div>
+  </div>
+
+  <!-- Damage & Low-HP Vignette -->
+  <div id="damage-vignette"></div>
+
+  <!-- In-Game Tactical HUD -->
+  <div id="hud" class="hidden">
+    <!-- Top-Left: Minimap Radar -->
+    <div id="minimap-wrap">
+      <canvas id="minimap" width="240" height="164"></canvas>
+      <div class="minimap-label">NEU • 207 GIẢI PHÓNG — TRẦN ĐẠI NGHĨA</div>
+    </div>
+
+    <!-- Top-Center: Wave & Score -->
+    <div id="wave-panel">
+      <div id="wave-title">ĐỢT 1 — CỔNG 207 GIẢI PHÓNG THẤT THỦ</div>
+      <div class="wave-bar-bg">
+        <div id="wave-bar-fill"></div>
+      </div>
+      <div class="wave-stats">
+        <span>ZOMBIE: <strong id="zombies-left">55</strong></span>
+        <span>HẠ GỤC: <strong id="kills-count">0</strong></span>
+        <span class="money-tag">$<strong id="money-count">100</strong></span>
+      </div>
+    </div>
+
+    <!-- Top-Right: Killfeed -->
+    <div id="killfeed"></div>
+
+    <!-- Center Crosshair & Hitmarker -->
+    <div id="crosshair">
+      <span class="ch-line ch-top"></span>
+      <span class="ch-line ch-bottom"></span>
+      <span class="ch-line ch-left"></span>
+      <span class="ch-line ch-right"></span>
+      <span class="ch-center"></span>
+    </div>
+    <div id="hitmarker"></div>
+
+    <!-- Wave / Action Banner -->
+    <div id="center-banner" class="hidden"></div>
+
+    <!-- Interact Prompt -->
+    <div id="interact-prompt" class="hidden"></div>
+
+    <!-- Reload Bar -->
+    <div id="reload-wrap" class="hidden">
+      <div class="reload-label">ĐANG NẠP ĐẠN...</div>
+      <div class="reload-bar-bg"><div id="reload-bar-fill"></div></div>
+    </div>
+
+    <!-- Bottom-Left: Vitals & Gadgets -->
+    <div id="vitals-panel">
+      <div class="bar-row">
+        <span class="bar-icon">HP</span>
+        <div class="stat-bar hp-bar"><div id="hp-fill"></div></div>
+        <span id="hp-text" class="bar-val">100</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-icon">GIÁP</span>
+        <div class="stat-bar armor-bar"><div id="armor-fill"></div></div>
+        <span id="armor-text" class="bar-val">50</span>
+      </div>
+      <div class="bar-row">
+        <span class="bar-icon">TL</span>
+        <div class="stat-bar stam-bar"><div id="stam-fill"></div></div>
+        <span class="bar-val"></span>
+      </div>
+      <div class="gadgets-row">
+        <div class="gadget-box"><span class="key-badge">G</span> Lựu đạn: <strong id="grenade-count">3</strong></div>
+        <div class="gadget-box"><span class="key-badge">Q</span> Y tế: <strong id="medkit-count">2</strong></div>
+        <div class="gadget-box" id="melee-box"><span class="key-badge">F</span> Đẩy lùi</div>
+      </div>
+    </div>
+
+    <!-- Bottom-Right: Weapon & Ammo -->
+    <div id="weapon-panel">
+      <div class="weapon-header">
+        <div>
+          <div id="weapon-name">M4A1 Carbine</div>
+          <div id="weapon-mode">TỰ ĐỘNG</div>
+        </div>
+        <div class="ammo-readout">
+          <span id="ammo-mag">30</span>
+          <span class="ammo-sep">/</span>
+          <span id="ammo-reserve">240</span>
+        </div>
+      </div>
+      <div id="weapon-slots"></div>
+    </div>
+  </div>
+
+  <!-- Start Screen -->
+  <div id="start-screen" class="overlay">
+    <div class="panel start-panel">
+      <div class="neu-badge">ĐẠI HỌC KINH TẾ QUỐC DÂN • 207 GIẢI PHÓNG</div>
+      <h1>NEU: <span>WORLD WAR Z</span></h1>
+      <p class="subtitle">Phòng thủ Tòa nhà Thế Kỷ A2 trước đại dịch xác sống tràn vào sân trường!</p>
+
+      <div class="diff-row">
+        <button class="diff-btn active" data-diff="normal">Bình thường</button>
+        <button class="diff-btn" data-diff="hard">Khó</button>
+        <button class="diff-btn" data-diff="nightmare">Ác mộng WWZ</button>
+      </div>
+
+      <button id="start-btn" class="primary-btn">BẮT ĐẦU CHIẾN ĐẤU</button>
+
+      <div class="controls-grid">
+        <div><span>WASD</span> Di chuyển</div>
+        <div><span>Shift</span> Chạy nhanh</div>
+        <div><span>Space</span> Nhảy</div>
+        <div><span>Chuột trái</span> Bắn</div>
+        <div><span>Chuột phải</span> Ngắm (ADS)</div>
+        <div><span>R</span> Nạp đạn</div>
+        <div><span>1 – 8 / Lăn chuột</span> Đổi 8 súng</div>
+        <div><span>G</span> Ném lựu đạn</div>
+        <div><span>F</span> Đẩy lùi cận chiến</div>
+        <div><span>Q</span> Dùng Medkit</div>
+        <div><span>E</span> Hòm đạn / Y tế</div>
+        <div><span>ESC</span> Tạm dừng</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pause Screen -->
+  <div id="pause-screen" class="overlay hidden">
+    <div class="panel">
+      <h2>TẠM DỪNG</h2>
+      <div class="slider-row">
+        <label for="sens-slider">Độ nhạy chuột: <strong id="sens-val">1.0</strong></label>
+        <input type="range" id="sens-slider" min="0.3" max="2.5" step="0.1" value="1.0" />
+      </div>
+      <div class="slider-row">
+        <label for="vol-slider">Âm lượng: <strong id="vol-val">65%</strong></label>
+        <input type="range" id="vol-slider" min="0" max="1" step="0.05" value="0.65" />
+      </div>
+      <div class="btn-row">
+        <button id="resume-btn" class="primary-btn">TIẾP TỤC</button>
+        <button id="restart-btn" class="secondary-btn">CHƠI LẠI</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Screen -->
+  <div id="gameover-screen" class="overlay hidden">
+    <div class="panel">
+      <h2 class="gameover-title">BẠN ĐÃ GỤC NGÃ</h2>
+      <p class="subtitle">Tòa nhà Thế Kỷ A2 đã thất thủ trước biển xác sống...</p>
+      <div class="stats-grid">
+        <div class="stat-card"><span id="go-wave">1</span><small>Đợt sống sót</small></div>
+        <div class="stat-card"><span id="go-kills">0</span><small>Tổng hạ gục</small></div>
+        <div class="stat-card"><span id="go-headshots">0</span><small>Headshot</small></div>
+        <div class="stat-card"><span id="go-acc">0%</span><small>Độ chính xác</small></div>
+        <div class="stat-card wide"><span id="go-score">0</span><small>Tổng điểm</small></div>
+      </div>
+      <button id="retry-btn" class="primary-btn">CHƠI LẠI</button>
+    </div>
+  </div>
+
+  <!-- Three.js r147 UMD + FBXLoader (local with CDN fallback) -->
+  <script src="lib/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"><\/script>');
+    }
+  </script>
+  <script src="lib/fflate.min.js"></script>
+  <script src="lib/FBXLoader.js"></script>
+  <script>
+    if (!window.fflate) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/libs/fflate.min.js"><\/script>');
+    }
+    if (window.THREE && !window.THREE.FBXLoader) {
+      document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/loaders/FBXLoader.js"><\/script>');
+    }
+  </script>
+
+  <!-- Game Modules -->
+  <script src="js/config.js"></script>
+  <script src="js/textures.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/map_neu.js"></script>
+  <script src="js/effects.js"></script>
+  <script src="js/zombies.js"></script>
+  <script src="assets/weapon_bundle.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/hud.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
