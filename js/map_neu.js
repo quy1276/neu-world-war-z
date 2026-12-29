@@ -313,43 +313,201 @@ window.NEU_WWZ = window.NEU_WWZ || {};
       this._addOBBCollider(0, 8, 87, 266, 16, 2, 0, { blocksBullets: false });
     },
 
+    _buildLectureHall: function (scene, cfg) {
+      // High-detail exterior 3D lecture hall inside one rotated group (1 clean OBB collider!)
+      var a = cfg.angle || 0;
+      var w = cfg.w, d = cfg.d, h = cfg.h;
+      var floors = cfg.floors || 4;
+      var group = new THREE.Group();
+      group.position.set(cfg.cx, 0, cfg.cz);
+      group.rotation.y = a;
+      scene.add(group);
+
+      // Stone base plinth
+      var plinthMat = new THREE.MeshLambertMaterial({ color: cfg.plinthColor || 0x5c6066 });
+      var plinth = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 1.1, d + 0.6), plinthMat);
+      plinth.position.y = 0.55;
+      group.add(plinth);
+
+      // Main facade body
+      var body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), cfg.mat);
+      body.position.y = h * 0.5;
+      group.add(body);
+
+      // Protruding 3D horizontal floor balcony slabs / sunshades (ô văng)
+      var slabMat = new THREE.MeshLambertMaterial({ color: cfg.slabColor || 0xf0e8d4 });
+      var accentMat = new THREE.MeshLambertMaterial({ color: cfg.accentColor || 0x998070 });
+      for (var f = 1; f < floors; f++) {
+        var fy = (h / floors) * f;
+        var slab = new THREE.Mesh(new THREE.BoxGeometry(w + 0.75, 0.36, d + 0.75), slabMat);
+        slab.position.y = fy;
+        group.add(slab);
+      }
+
+      // Vertical exterior pilasters / columns dividing bays
+      var bayCount = Math.max(3, Math.round(w / 5.5));
+      var pilMat = new THREE.MeshLambertMaterial({ color: cfg.pilasterColor || 0xeae0c8 });
+      for (var b = 0; b <= bayCount; b++) {
+        var px = -w * 0.5 + (w / bayCount) * b;
+        var pilFront = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, 0.42), pilMat);
+        pilFront.position.set(px, h * 0.5, d * 0.5 + 0.14);
+        group.add(pilFront);
+        var pilBack = new THREE.Mesh(new THREE.BoxGeometry(0.45, h, 0.42), pilMat);
+        pilBack.position.set(px, h * 0.5, -d * 0.5 - 0.14);
+        group.add(pilBack);
+      }
+
+      // Entrance canopy + twin entry pillars + wide front steps
+      var faceDir = cfg.signFace === 'back' ? -1 : 1;
+      var ez = (d * 0.5) * faceDir;
+      var canopy = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.45, 9.2), 0.5, 2.8), accentMat);
+      canopy.position.set(0, 3.8, ez + 1.3 * faceDir);
+      group.add(canopy);
+      var colSpan = Math.min(w * 0.2, 3.8);
+      var ep1 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.8, 0.55), pilMat);
+      ep1.position.set(-colSpan, 1.9, ez + 2.2 * faceDir);
+      group.add(ep1);
+      var ep2 = new THREE.Mesh(new THREE.BoxGeometry(0.55, 3.8, 0.55), pilMat);
+      ep2.position.set(colSpan, 1.9, ez + 2.2 * faceDir);
+      group.add(ep2);
+      var steps = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.42, 8.6), 0.42, 2.2), plinthMat);
+      steps.position.set(0, 0.21, ez + 1.1 * faceDir);
+      group.add(steps);
+
+      // Rooftop parapet + stairwell penthouse (tum thang mái)
+      var parapet = new THREE.Mesh(new THREE.BoxGeometry(w + 0.9, 0.85, d + 0.9), accentMat);
+      parapet.position.y = h + 0.42;
+      group.add(parapet);
+      var tum = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.28, 6.2), 2.3, Math.min(d * 0.5, 4.6)), pilMat);
+      tum.position.set(w * 0.18, h + 1.5, 0);
+      group.add(tum);
+      var tumCap = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w * 0.31, 6.8), 0.32, Math.min(d * 0.54, 5.1)), accentMat);
+      tumCap.position.set(w * 0.18, h + 2.75, 0);
+      group.add(tumCap);
+
+      // Vietnamese signboard on facade
+      if (cfg.label) {
+        var sw = Math.min(w * 0.78, 15.5);
+        var tex = ns.Textures.createSignTexture(
+          cfg.label,
+          cfg.sub || 'ĐẠI HỌC KINH TẾ QUỐC DÂN',
+          cfg.signBg || '#3a2240',
+          '#ffffff',
+          cfg.signAccent || '#f5cc53',
+          768,
+          170
+        );
+        var sign = new THREE.Mesh(
+          new THREE.PlaneGeometry(sw, 2.5),
+          new THREE.MeshBasicMaterial({ map: tex })
+        );
+        sign.position.set(0, h - 1.9, (d * 0.5 + 0.45) * faceDir);
+        if (faceDir < 0) sign.rotation.y = Math.PI;
+        group.add(sign);
+      }
+
+      this._addOBBCollider(cfg.cx, h * 0.5, cfg.cz, w, h, d, a, cfg.colOpts);
+      this.minimapBuildings.push({
+        cx: cfg.cx, cz: cfg.cz, w: w, h: d, angle: a,
+        label: cfg.miniLabel !== undefined ? cfg.miniLabel : cfg.label,
+        color: cfg.miniColor || '#d7a8cb'
+      });
+    },
+
     _buildNhaA2: function (scene) {
       var T = ns.Textures;
       var a2Mat = new THREE.MeshPhongMaterial({
-        map: T.createA2Facade(5, 2.5),
-        shininess: 65,
-        specular: 0x7cb2e6
+        map: T.createA2Facade(4, 2),
+        shininess: 85,
+        specular: 0x99ccff
       });
-      var whiteMat = new THREE.MeshLambertMaterial({ color: 0xe8edf5 });
+      var a2WestMat = new THREE.MeshPhongMaterial({
+        map: T.createA2Facade(2.5, 2),
+        shininess: 80,
+        specular: 0x99ccff
+      });
+      var whiteMat = new THREE.MeshLambertMaterial({ color: 0xf4f7fc });
+      var redMat = new THREE.MeshLambertMaterial({ color: 0xc92a2a });
       var blueMat = new THREE.MeshLambertMaterial({ color: 0x0f3161 });
       var goldMat = new THREE.MeshLambertMaterial({ color: 0xdfb148 });
+      var skylightMat = new THREE.MeshPhongMaterial({
+        color: 0x62b5eb, emissive: 0x19476b, shininess: 100, transparent: true, opacity: 0.88
+      });
 
-      // Real multi-block footprint of NHÀ A2 (Tòa nhà Thế Kỷ) matching the diagram!
-      // West block
+      // West block (modern French white-and-red 10-floor wing)
       this._addBuilding(scene, {
-        cx: -97, cz: -48, w: 18, d: 24, h: 24, mat: a2Mat, roofColor: 0x16396b,
+        cx: -97, cz: -48, w: 18, d: 24, h: 24, mat: a2WestMat, roofColor: 0xf0f4fa,
         label: 'NHÀ A2', sub: 'KHU TÂY', signBg: '#0c2b59', miniLabel: '', miniColor: '#e2a9d2'
       });
-      // Main grand center-east tower
+      // Main grand center-east tower (10 floors)
       this._addBuilding(scene, {
-        cx: -72, cz: -52, w: 34, d: 26, h: 28, mat: a2Mat, roofColor: 0x123261,
+        cx: -72, cz: -52, w: 34, d: 26, h: 28, mat: a2Mat, roofColor: 0xf0f4fa,
         label: 'NHÀ A2 — THẾ KỶ', sub: 'ĐẠI HỌC KINH TẾ QUỐC DÂN', signBg: '#0c2b59',
         miniLabel: 'NHÀ A2', miniColor: '#e2a9d2'
       });
-      // Central connector hall
-      this._addBuilding(scene, {
-        cx: -86, cz: -48, w: 10, d: 18, h: 20, mat: whiteMat, roofColor: 0x1c4175,
-        sign: false, noMini: true
-      });
-      // 4 Iconic corner rotundas/cylinders on east block (visible right on the uploaded diagram!)
+
+      // Signature protruding crimson-red balcony accent bands around A2 main tower
+      for (var ry = 6.5; ry <= 24.5; ry += 4.5) {
+        var band = new THREE.Mesh(new THREE.BoxGeometry(34.9, 0.48, 26.9), redMat);
+        band.position.set(-72, ry, -52);
+        scene.add(band);
+      }
+      for (var wry = 6; wry <= 21; wry += 5) {
+        var wband = new THREE.Mesh(new THREE.BoxGeometry(18.8, 0.42, 24.8), redMat);
+        wband.position.set(-97, wry, -48);
+        scene.add(wband);
+      }
+
+      // Vertical white French-modern exterior fins along front facade of A2
+      for (var fx = -85; fx <= -59; fx += 5.2) {
+        var fin = new THREE.Mesh(new THREE.BoxGeometry(0.62, 27.6, 0.9), whiteMat);
+        fin.position.set(fx, 13.8, -38.8);
+        scene.add(fin);
+      }
+
+      // Elevated glass skybridge connector linking West wing and East main tower
+      var bridge = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 15), whiteMat);
+      bridge.position.set(-86, 13, -48);
+      scene.add(bridge);
+      var bridgeGlass = new THREE.Mesh(new THREE.BoxGeometry(10.2, 8.5, 11.5), skylightMat);
+      bridgeGlass.position.set(-86, 13.5, -48);
+      scene.add(bridgeGlass);
+      this._addOBBCollider(-86, 10, -48, 10, 20, 18, 0);
+
+      // 4 Iconic cylindrical corner rotundas with panoramic glass bands, red trim & white crowns!
+      var glassBandMat = new THREE.MeshPhongMaterial({ color: 0x1d466e, shininess: 95, specular: 0x99d6ff });
       var rotCoords = [[-88, -64], [-56, -64], [-88, -38], [-56, -38]];
       for (var r = 0; r < rotCoords.length; r++) {
         var rc = rotCoords[r];
-        var tower = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 27, 14), whiteMat);
-        tower.position.set(rc[0], 13.5, rc[1]);
+        var tower = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.45, 27.5, 16), whiteMat);
+        tower.position.set(rc[0], 13.75, rc[1]);
         scene.add(tower);
-        this._addOBBCollider(rc[0], 13.5, rc[1], 5.6, 27, 5.6, 0);
+        for (var gy = 5; gy <= 23; gy += 4.5) {
+          var gRing = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.48, 2.2, 16), glassBandMat);
+          gRing.position.set(rc[0], gy, rc[1]);
+          scene.add(gRing);
+          var rRing = new THREE.Mesh(new THREE.CylinderGeometry(3.55, 3.55, 0.36, 16), redMat);
+          rRing.position.set(rc[0], gy - 1.25, rc[1]);
+          scene.add(rRing);
+        }
+        var rotCrown = new THREE.Mesh(new THREE.CylinderGeometry(3.65, 3.45, 1.1, 16), blueMat);
+        rotCrown.position.set(rc[0], 28.0, rc[1]);
+        scene.add(rotCrown);
+        var rotCap = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 3.2, 1.2, 16), whiteMat);
+        rotCap.position.set(rc[0], 29.1, rc[1]);
+        scene.add(rotCap);
+        this._addOBBCollider(rc[0], 13.5, rc[1], 5.8, 27, 5.8, 0);
       }
+
+      // Giant central glass skylight vault (giếng trời mái kính) crowning A2!
+      var skyFrame = new THREE.Mesh(new THREE.BoxGeometry(20.5, 1.6, 14.5), whiteMat);
+      skyFrame.position.set(-72, 29.1, -52);
+      scene.add(skyFrame);
+      var skyDome = new THREE.Mesh(new THREE.CylinderGeometry(6.8, 6.8, 18.6, 12, 1, false, 0, Math.PI), skylightMat);
+      skyDome.rotation.z = Math.PI / 2;
+      skyDome.scale.set(0.45, 1, 1);
+      skyDome.position.set(-72, 29.9, -52);
+      scene.add(skyDome);
 
       // Grand rooftop neon NEU sign facing South-East toward plaza
       var roofSign = new THREE.Mesh(
@@ -358,7 +516,7 @@ window.NEU_WWZ = window.NEU_WWZ || {};
           map: T.createSignTexture('ĐẠI HỌC KINH TẾ QUỐC DÂN', 'NHÀ A2 — TÒA NHÀ THẾ KỶ (207 GIẢI PHÓNG)', '#0c2b59', '#ffffff', '#f5cc53', 1200, 240)
         })
       );
-      roofSign.position.set(-72, 31.6, -38.8);
+      roofSign.position.set(-72, 32.0, -38.6);
       scene.add(roofSign);
 
       // Gold & blue crown strip
@@ -369,8 +527,30 @@ window.NEU_WWZ = window.NEU_WWZ || {};
       goldBand.position.set(-72, 27.6, -52);
       scene.add(goldBand);
 
+      // Monumental Entrance Portico canopy + paired white French columns over Sảnh A2
+      var portico = new THREE.Mesh(new THREE.BoxGeometry(26, 1.1, 8.8), whiteMat);
+      portico.position.set(-71, 8.4, -34.2);
+      scene.add(portico);
+      var pRed = new THREE.Mesh(new THREE.BoxGeometry(26.4, 0.4, 9.2), redMat);
+      pRed.position.set(-71, 8.95, -34.2);
+      scene.add(pRed);
+      var pCols = [-82, -77, -65, -60];
+      for (var pc = 0; pc < pCols.length; pc++) {
+        var colMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.68, 6.8, 12), whiteMat);
+        colMesh.position.set(pCols[pc], 5.0, -30.5);
+        scene.add(colMesh);
+      }
+
+      // Glowing 2-story glass entrance lobby behind Sảnh A2
+      var lobbyGlass = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 6.4),
+        new THREE.MeshBasicMaterial({ color: 0x3b6e9c })
+      );
+      lobbyGlass.position.set(-71, 4.8, -38.85);
+      scene.add(lobbyGlass);
+
       // Elevated Sảnh A2 terrace (walkable player spawn deck: X -86..-56, Z -39..-29, Y = 1.6m)
-      var terraceMat = new THREE.MeshLambertMaterial({ color: 0xc2cad6 });
+      var terraceMat = new THREE.MeshLambertMaterial({ color: 0xd0d6de });
       var terrace = new THREE.Mesh(new THREE.BoxGeometry(30, 1.6, 10), terraceMat);
       terrace.position.set(-71, 0.8, -34);
       scene.add(terrace);
@@ -378,7 +558,7 @@ window.NEU_WWZ = window.NEU_WWZ || {};
 
       // Front stairs ramp (facing South toward promenade, Z: -29 -> -24)
       this.ramps.push({ minX: -80, maxX: -62, minZ: -29, maxZ: -24, y0: 1.6, y1: 0, axis: 'z' });
-      var stepMat = new THREE.MeshLambertMaterial({ color: 0x9ea7b2 });
+      var stepMat = new THREE.MeshLambertMaterial({ color: 0xaab2bd });
       for (var s = 0; s < 6; s++) {
         var sh = 1.6 * ((s + 1) / 6);
         var sz = -24 - (s * (5 / 6)) - 0.42;
@@ -401,77 +581,162 @@ window.NEU_WWZ = window.NEU_WWZ || {};
 
     _buildWestDiagonalComplex: function (scene) {
       var T = ns.Textures;
-      var creamMat = new THREE.MeshLambertMaterial({ map: T.createAcademicFacade('#cbb68a', '#24313d', 3, 2) });
-      var warmMat = new THREE.MeshLambertMaterial({ map: T.createAcademicFacade('#c59f96', '#282c36', 3, 2) });
+      // Modern Giảng đường D2 facade (clean off-white panels & wide aluminum windows)
+      var d2Mat = new THREE.MeshPhongMaterial({
+        map: T.createModernLectureFacade('#e6eaf0', '#4f647a', 4, 1.15),
+        shininess: 35
+      });
+      // Traditional NEU B/C/D open-corridor cream-yellow concrete facades
+      var corrCream = new THREE.MeshLambertMaterial({
+        map: T.createCorridorLectureFacade('#e3cfa0', '#c9b382', 4, 1)
+      });
+      var corrWarm = new THREE.MeshLambertMaterial({
+        map: T.createCorridorLectureFacade('#dac397', '#b89f72', 3.5, 1)
+      });
 
-      // NHÀ D2 (South-West diagonal)
-      this._addBuilding(scene, {
-        cx: -48, cz: 4, w: 30, d: 10, h: 14, angle: ANG_NW_SE, mat: creamMat,
-        roofColor: 0x998070, label: 'NHÀ D2', miniLabel: 'D2', signFace: 'back', miniColor: '#deb2d2'
+      // NHÀ D2 (modern rectangular lecture hall with 3D sunshades & pilasters)
+      this._buildLectureHall(scene, {
+        cx: -48, cz: 4, w: 30, d: 10, h: 14.5, floors: 4, angle: ANG_NW_SE,
+        mat: d2Mat, slabColor: 0xf4f6f9, accentColor: 0x3b536b, pilasterColor: 0xe6ebf2,
+        plinthColor: 0x525c68, label: 'NHÀ D2', sub: 'GIẢNG ĐƯỜNG HIỆN ĐẠI',
+        signBg: '#1c3554', miniLabel: 'D2', signFace: 'back', miniColor: '#deb2d2'
       });
-      // GIẢNG ĐƯỜNG B
-      this._addBuilding(scene, {
-        cx: -34, cz: -12, w: 28, d: 10, h: 14, angle: ANG_NW_SE, mat: warmMat,
-        roofColor: 0x8f7474, label: 'GIẢNG ĐƯỜNG B', miniLabel: 'GD B', signFace: 'front', miniColor: '#deb2d2'
+
+      // GIẢNG ĐƯỜNG B (traditional open exterior corridors)
+      this._buildLectureHall(scene, {
+        cx: -34, cz: -12, w: 28, d: 10, h: 13.5, floors: 4, angle: ANG_NW_SE,
+        mat: corrCream, slabColor: 0xf0e4c8, accentColor: 0x8f7752, pilasterColor: 0xe5d3a8,
+        label: 'GIẢNG ĐƯỜNG B', miniLabel: 'GD B', signBg: '#4a341b', signFace: 'front', miniColor: '#deb2d2'
       });
-      // GIẢNG ĐƯỜNG D
-      this._addBuilding(scene, {
-        cx: -30, cz: 12, w: 24, d: 9.5, h: 13, angle: ANG_NW_SE, mat: creamMat,
-        roofColor: 0x968265, label: 'GIẢNG ĐƯỜNG D', miniLabel: 'GD D', signFace: 'front', miniColor: '#deb2d2'
+
+      // GIẢNG ĐƯỜNG D (traditional open exterior corridors)
+      this._buildLectureHall(scene, {
+        cx: -30, cz: 12, w: 24, d: 9.5, h: 13.0, floors: 4, angle: ANG_NW_SE,
+        mat: corrWarm, slabColor: 0xede0c2, accentColor: 0x876f4c, pilasterColor: 0xe0cda0,
+        label: 'GIẢNG ĐƯỜNG D', miniLabel: 'GD D', signBg: '#4a341b', signFace: 'front', miniColor: '#deb2d2'
       });
-      // GIẢNG ĐƯỜNG C
-      this._addBuilding(scene, {
-        cx: -14, cz: 10, w: 22, d: 10, h: 13, angle: ANG_SW_NE, mat: warmMat,
-        roofColor: 0x8a6d75, label: 'GIẢNG ĐƯỜNG C', miniLabel: 'GD C', signFace: 'front', miniColor: '#deb2d2'
+
+      // GIẢNG ĐƯỜNG C (traditional open exterior corridors)
+      this._buildLectureHall(scene, {
+        cx: -14, cz: 10, w: 22, d: 10, h: 13.0, floors: 4, angle: ANG_SW_NE,
+        mat: corrCream, slabColor: 0xf0e4c8, accentColor: 0x8f7752, pilasterColor: 0xe5d3a8,
+        label: 'GIẢNG ĐƯỜNG C', miniLabel: 'GD C', signBg: '#4a341b', signFace: 'front', miniColor: '#deb2d2'
       });
     },
 
     _buildCenterNorthComplex: function (scene) {
       var T = ns.Textures;
-      var pinkMat = new THREE.MeshLambertMaterial({ map: T.createAcademicFacade('#c9b3c4', '#26303d', 3, 2) });
-      var lightMat = new THREE.MeshPhongMaterial({ map: T.createAcademicFacade('#b8cadb', '#1b2c40', 3, 2), shininess: 35 });
-
-      // VIỆN DÂN SỐ & NEU-MART (north of A3)
-      this._addBuilding(scene, {
-        cx: -20, cz: -52, w: 18, d: 10, h: 11, angle: ANG_NW_SE, mat: lightMat,
-        roofColor: 0x5c758f, label: 'VIỆN DÂN SỐ', sub: 'NEU-MART', miniLabel: 'VDS', miniColor: '#deb2d2'
+      var modernLight = new THREE.MeshPhongMaterial({
+        map: T.createModernLectureFacade('#dfe6ef', '#3d5875', 2.5, 1),
+        shininess: 35
+      });
+      var pinkWall = new THREE.MeshLambertMaterial({ color: 0xe4dbe2 });
+      var whiteMat = new THREE.MeshLambertMaterial({ color: 0xf4f6fa });
+      var burgundyMat = new THREE.MeshLambertMaterial({ color: 0x732944 });
+      var glassLobbyMat = new THREE.MeshPhongMaterial({
+        color: 0x264c73, emissive: 0x102236, shininess: 85
       });
 
-      // NHÀ VĂN HÓA - A3 (grand centerpiece hall)
-      this._addBuilding(scene, {
-        cx: -4, cz: -38, w: 22, d: 14, h: 16, angle: ANG_NW_SE, mat: pinkMat,
-        roofColor: 0x6e4770, label: 'NHÀ VĂN HÓA — A3', sub: 'HỘI TRƯỜNG LỚN NEU',
-        signBg: '#4c2152', miniLabel: 'NHÀ A3', miniColor: '#d996c9'
+      // VIỆN DÂN SỐ & NEU-MART
+      this._buildLectureHall(scene, {
+        cx: -20, cz: -52, w: 18, d: 10, h: 11, floors: 3, angle: ANG_NW_SE,
+        mat: modernLight, slabColor: 0xf0f4f8, accentColor: 0x45607d, pilasterColor: 0xe2e8f0,
+        label: 'VIỆN DÂN SỐ', sub: 'NEU-MART', signBg: '#1c3b5e', miniLabel: 'VDS', miniColor: '#deb2d2'
       });
 
-      // NHÀ B2
-      this._addBuilding(scene, {
-        cx: 2, cz: -14, w: 15, d: 9.5, h: 12, angle: ANG_NW_SE, mat: lightMat,
-        roofColor: 0x556f8a, label: 'NHÀ B2', miniLabel: 'B2', miniColor: '#deb2d2'
+      // NHÀ VĂN HÓA — A3 (Grand colonnaded auditorium centerpiece!)
+      var a3Group = new THREE.Group();
+      a3Group.position.set(-4, 0, -38);
+      a3Group.rotation.y = ANG_NW_SE;
+      scene.add(a3Group);
+
+      // Wide stepped base plinth
+      var a3Base = new THREE.Mesh(new THREE.BoxGeometry(24, 1.3, 16.5), new THREE.MeshLambertMaterial({ color: 0x8f96a0 }));
+      a3Base.position.y = 0.65;
+      a3Group.add(a3Base);
+
+      // Main grand hall body
+      var a3Body = new THREE.Mesh(new THREE.BoxGeometry(22, 14.5, 14), pinkWall);
+      a3Body.position.y = 7.25;
+      a3Group.add(a3Body);
+
+      // Recessed tall glass lobby facade on front (+Z)
+      var a3Glass = new THREE.Mesh(new THREE.PlaneGeometry(18, 9.6), glassLobbyMat);
+      a3Glass.position.set(0, 6.2, 7.06);
+      a3Group.add(a3Glass);
+
+      // 6 Monumental front facade columns supporting grand cornice
+      for (var c = 0; c < 6; c++) {
+        var cx = -9.2 + (18.4 / 5) * c;
+        var col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.64, 12.6, 10), whiteMat);
+        col.position.set(cx, 7.0, 7.65);
+        a3Group.add(col);
+      }
+
+      // Grand projecting burgundy + white cornice & stepped auditorium roof volume
+      var a3Cornice = new THREE.Mesh(new THREE.BoxGeometry(23.6, 1.8, 16.2), burgundyMat);
+      a3Cornice.position.y = 14.4;
+      a3Group.add(a3Cornice);
+      var a3Trim = new THREE.Mesh(new THREE.BoxGeometry(24.0, 0.45, 16.6), whiteMat);
+      a3Trim.position.y = 15.45;
+      a3Group.add(a3Trim);
+      var a3Upper = new THREE.Mesh(new THREE.BoxGeometry(17.5, 3.2, 10.5), pinkWall);
+      a3Upper.position.set(0, 17.0, -0.5);
+      a3Group.add(a3Upper);
+      var a3UpperCap = new THREE.Mesh(new THREE.BoxGeometry(18.2, 0.6, 11.2), burgundyMat);
+      a3UpperCap.position.set(0, 18.7, -0.5);
+      a3Group.add(a3UpperCap);
+
+      var a3Sign = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 2.7),
+        new THREE.MeshBasicMaterial({
+          map: T.createSignTexture('NHÀ VĂN HÓA — A3', 'HỘI TRƯỜNG LỚN NEU', '#4c1830', '#ffffff', '#f5cc53', 900, 180)
+        })
+      );
+      a3Sign.position.set(0, 14.4, 8.22);
+      a3Group.add(a3Sign);
+
+      this._addOBBCollider(-4, 8, -38, 22, 16, 14, ANG_NW_SE);
+      this.minimapBuildings.push({ cx: -4, cz: -38, w: 22, h: 14, angle: ANG_NW_SE, label: 'NHÀ A3', color: '#d996c9' });
+
+      // NHÀ B2 (4-floor lecture hall)
+      this._buildLectureHall(scene, {
+        cx: 2, cz: -14, w: 15, d: 9.5, h: 12.5, floors: 4, angle: ANG_NW_SE,
+        mat: modernLight, slabColor: 0xf2f5f9, accentColor: 0x3b5878, pilasterColor: 0xe6ecf4,
+        label: 'NHÀ B2', miniLabel: 'B2', signBg: '#1d3a5c', miniColor: '#deb2d2'
       });
 
       // NHÀ 9 (small block near Trần Đại Nghĩa)
-      this._addBuilding(scene, {
-        cx: 12, cz: 20, w: 11, d: 7, h: 9, angle: ANG_NW_SE, mat: pinkMat,
-        roofColor: 0x7c5a7e, label: 'NHÀ 9', miniLabel: 'N9', miniColor: '#deb2d2'
+      this._buildLectureHall(scene, {
+        cx: 12, cz: 20, w: 11, d: 7, h: 9.5, floors: 3, angle: ANG_NW_SE,
+        mat: modernLight, slabColor: 0xf0e4e8, accentColor: 0x7a4a6e, pilasterColor: 0xe5d6e0,
+        label: 'NHÀ 9', miniLabel: 'N9', signBg: '#4c2648', miniColor: '#deb2d2'
       });
     },
 
     _buildNorthEastAndTennis: function (scene) {
       var T = ns.Textures;
-      var academicMat = new THREE.MeshLambertMaterial({ map: T.createAcademicFacade('#bfb6c9', '#242e3b', 3, 2) });
-
-      // NHÀ G - GIẢNG ĐƯỜNG
-      this._addBuilding(scene, {
-        cx: 42, cz: -56, w: 18, d: 9.5, h: 12, angle: 0, mat: academicMat,
-        roofColor: 0x695d7a, label: 'NHÀ G', sub: 'GIẢNG ĐƯỜNG', miniLabel: 'NHÀ G', miniColor: '#d7a8cb'
+      var gCorrMat = new THREE.MeshLambertMaterial({
+        map: T.createCorridorLectureFacade('#dcd3e2', '#b8abbf', 3, 1)
+      });
+      var n12Mat = new THREE.MeshPhongMaterial({
+        map: T.createModernLectureFacade('#e2e8f2', '#26476b', 3.5, 1.2),
+        shininess: 45
       });
 
-      // NHÀ 12 - VIỆN QUẢN TRỊ KINH DOANH
-      this._addBuilding(scene, {
-        cx: 42, cz: -34, w: 20, d: 10.5, h: 15, angle: ANG_NW_SE, mat: academicMat,
-        roofColor: 0x45607d, label: 'NHÀ 12 — QTKD', sub: 'VIỆN QUẢN TRỊ KINH DOANH',
-        signBg: '#1d395c', miniLabel: 'NHÀ 12', miniColor: '#b7c7e8'
+      // NHÀ G — GIẢNG ĐƯỜNG
+      this._buildLectureHall(scene, {
+        cx: 42, cz: -56, w: 18, d: 9.5, h: 12.5, floors: 4, angle: 0,
+        mat: gCorrMat, slabColor: 0xede6f2, accentColor: 0x625475, pilasterColor: 0xe2dae8,
+        label: 'NHÀ G', sub: 'GIẢNG ĐƯỜNG', signBg: '#3e2d52', miniLabel: 'NHÀ G', miniColor: '#d7a8cb'
+      });
+
+      // NHÀ 12 — VIỆN QUẢN TRỊ KINH DOANH
+      this._buildLectureHall(scene, {
+        cx: 42, cz: -34, w: 20, d: 10.5, h: 15.5, floors: 5, angle: ANG_NW_SE,
+        mat: n12Mat, slabColor: 0xf2f6fa, accentColor: 0x20426b, pilasterColor: 0xe4ebf4,
+        label: 'NHÀ 12 — QTKD', sub: 'VIỆN QUẢN TRỊ KINH DOANH',
+        signBg: '#163559', miniLabel: 'NHÀ 12', miniColor: '#b7c7e8'
       });
 
       // Iconic SÂN TENNIS (walkable green court with crisp white lines, net, open fence gates!)

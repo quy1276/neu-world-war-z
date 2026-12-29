@@ -81,11 +81,82 @@ window.NEU_WWZ = window.NEU_WWZ || {};
       var c = makeCanvas(512, 512);
       var ctx = c.getContext('2d');
 
-      // White concrete base
-      ctx.fillStyle = '#dde3ec';
+      // Authentic NEU A2 (Tòa nhà Thế Kỷ): pure white modern French concrete + blue curtain glass + crimson-red balcony accent bands
+      ctx.fillStyle = '#f2f5fa';
       ctx.fillRect(0, 0, 512, 512);
 
-      // Horizontal floor bands & blue glass curtain wall
+      var rows = 5;
+      var cols = 4;
+      var cellH = 512 / rows;
+      var cellW = 512 / cols;
+
+      for (var r = 0; r < rows; r++) {
+        var y = r * cellH;
+
+        // Crisp white concrete floor slab
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, y, 512, 18);
+        ctx.fillStyle = '#cfd7e3';
+        ctx.fillRect(0, y + 18, 512, 4);
+
+        // Signature NEU crimson-red horizontal balcony/spandrel accent stripe
+        ctx.fillStyle = '#c92a2a';
+        ctx.fillRect(0, y + cellH - 17, 512, 11);
+        ctx.fillStyle = '#f2f5fa';
+        ctx.fillRect(0, y + cellH - 6, 512, 6);
+
+        for (var col = 0; col < cols; col++) {
+          var x = col * cellW;
+          // Reflective blue-cyan glass curtain window
+          var g = ctx.createLinearGradient(x, y + 22, x + cellW, y + cellH - 17);
+          var lit = ((r * 7 + col * 11) % 4 === 0);
+          if (lit) {
+            g.addColorStop(0, '#5a8eb8');
+            g.addColorStop(0.5, '#8bb5d4');
+            g.addColorStop(1, '#315a7d');
+          } else {
+            g.addColorStop(0, '#1e4266');
+            g.addColorStop(0.5, '#2f5f87');
+            g.addColorStop(1, '#122940');
+          }
+          ctx.fillStyle = g;
+          ctx.fillRect(x + 9, y + 22, cellW - 18, cellH - 39);
+
+          // Crisp glass reflection streak
+          ctx.fillStyle = 'rgba(215,240,255,0.16)';
+          ctx.beginPath();
+          ctx.moveTo(x + 9, y + 22);
+          ctx.lineTo(x + cellW * 0.56, y + 22);
+          ctx.lineTo(x + 9, y + cellH * 0.72);
+          ctx.closePath();
+          ctx.fill();
+
+          // Occasional warm interior glow behind glass
+          if ((r + col * 3) % 6 === 0) {
+            ctx.fillStyle = 'rgba(255,214,138,0.28)';
+            ctx.fillRect(x + 14, y + 26, cellW - 28, cellH - 47);
+          }
+
+          // White French-modern vertical mullions
+          ctx.fillStyle = '#f4f7fc';
+          ctx.fillRect(x, y, 9, cellH);
+          ctx.fillRect(x + cellW - 5, y, 5, cellH);
+          ctx.fillRect(x + cellW * 0.5 - 2, y + 22, 4, cellH - 39);
+        }
+      }
+
+      return finishTexture(c, repeatX || 3, repeatY || 2);
+    },
+
+    createCorridorLectureFacade: function (wallColor, railColor, repeatX, repeatY) {
+      // Traditional Hanoi university lecture hall (Giảng đường B, C, D, B2, G):
+      // cream plaster, deep shaded exterior corridors, balcony railings, rhythmic columns & classroom windows
+      var c = makeCanvas(512, 512);
+      var ctx = c.getContext('2d');
+
+      ctx.fillStyle = wallColor || '#e2cf9e';
+      ctx.fillRect(0, 0, 512, 512);
+
       var rows = 4;
       var cols = 4;
       var cellH = 512 / rows;
@@ -93,54 +164,115 @@ window.NEU_WWZ = window.NEU_WWZ || {};
 
       for (var r = 0; r < rows; r++) {
         var y = r * cellH;
-        // Band shadow
-        ctx.fillStyle = '#b9c4d4';
-        ctx.fillRect(0, y, 512, 16);
+        // Deep shaded open corridor recess
+        ctx.fillStyle = '#2d2822';
+        ctx.fillRect(0, y + 18, 512, cellH - 48);
+
+        // Classroom back wall & dark windows inside corridor
+        ctx.fillStyle = '#9c8f73';
+        ctx.fillRect(0, y + 32, 512, cellH - 64);
 
         for (var col = 0; col < cols; col++) {
           var x = col * cellW;
-          // Glass pane
-          var g = ctx.createLinearGradient(x, y + 20, x + cellW, y + cellH - 12);
-          var lit = ((r * 7 + col * 13) % 5 === 0);
-          if (lit) {
-            g.addColorStop(0, '#4d6f8a');
-            g.addColorStop(0.5, '#7e97a8');
-            g.addColorStop(1, '#31495e');
-          } else {
-            g.addColorStop(0, '#1e3954');
-            g.addColorStop(0.5, '#2b4f70');
-            g.addColorStop(1, '#122638');
+          // Recessed classroom window
+          ctx.fillStyle = '#202b36';
+          ctx.fillRect(x + 22, y + 38, cellW - 44, 40);
+          if ((r * 5 + col * 3) % 5 === 0) {
+            ctx.fillStyle = 'rgba(255,212,130,0.34)';
+            ctx.fillRect(x + 25, y + 41, cellW - 50, 34);
           }
-          ctx.fillStyle = g;
-          ctx.fillRect(x + 10, y + 22, cellW - 20, cellH - 34);
+          // Wood/white window frame
+          ctx.strokeStyle = '#d9ccb2';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x + 22, y + 38, cellW - 44, 40);
+          ctx.fillStyle = '#d9ccb2';
+          ctx.fillRect(x + cellW / 2 - 1.5, y + 38, 3, 40);
 
-          // Diagonal glass reflection
-          ctx.fillStyle = 'rgba(180,220,255,0.08)';
+          // Corridor vertical structural column
+          ctx.fillStyle = wallColor || '#e2cf9e';
+          ctx.fillRect(x, y, 14, cellH);
+          ctx.fillStyle = 'rgba(0,0,0,0.12)';
+          ctx.fillRect(x + 14, y, 4, cellH);
+        }
+
+        // Open corridor concrete/iron railing parapet
+        ctx.fillStyle = railColor || '#cbb688';
+        ctx.fillRect(0, y + cellH - 30, 512, 22);
+        ctx.fillStyle = '#52493b';
+        ctx.fillRect(0, y + cellH - 32, 512, 3);
+        // White concrete slab overhang line
+        ctx.fillStyle = '#f0e6cc';
+        ctx.fillRect(0, y + cellH - 8, 512, 8);
+        // Soffit shadow under overhang
+        ctx.fillStyle = 'rgba(0,0,0,0.28)';
+        ctx.fillRect(0, y + 14, 512, 6);
+      }
+
+      return finishTexture(c, repeatX || 3, repeatY || 1);
+    },
+
+    createModernLectureFacade: function (panelColor, accentColor, repeatX, repeatY) {
+      // Modern NEU lecture halls (Giảng đường D2 & Nhà 12 - Viện QTKD):
+      // crisp light stone/aluminum panels, wide dark-framed glass windows & clean horizontal bands
+      var c = makeCanvas(512, 512);
+      var ctx = c.getContext('2d');
+
+      ctx.fillStyle = panelColor || '#e4e8ef';
+      ctx.fillRect(0, 0, 512, 512);
+
+      var rows = 4;
+      var cols = 4;
+      var cellH = 512 / rows;
+      var cellW = 512 / cols;
+
+      for (var r = 0; r < rows; r++) {
+        var y = r * cellH;
+        // Horizontal architectural band
+        ctx.fillStyle = accentColor || '#52657a';
+        ctx.fillRect(0, y, 512, 12);
+
+        for (var col = 0; col < cols; col++) {
+          var x = col * cellW;
+          // Panel seams
+          ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, cellW, cellH);
+
+          // Wide modern aluminum-framed glass window
+          var g = ctx.createLinearGradient(x, y + 24, x + cellW, y + cellH - 22);
+          g.addColorStop(0, '#22384f');
+          g.addColorStop(0.55, '#345878');
+          g.addColorStop(1, '#172838');
+          ctx.fillStyle = g;
+          ctx.fillRect(x + 12, y + 24, cellW - 24, cellH - 46);
+
+          ctx.fillStyle = 'rgba(200,232,255,0.12)';
           ctx.beginPath();
-          ctx.moveTo(x + 10, y + 22);
-          ctx.lineTo(x + cellW * 0.55, y + 22);
-          ctx.lineTo(x + 10, y + cellH * 0.72);
+          ctx.moveTo(x + 12, y + 24);
+          ctx.lineTo(x + cellW * 0.6, y + 24);
+          ctx.lineTo(x + 12, y + cellH * 0.72);
           ctx.closePath();
           ctx.fill();
 
-          // Warm interior window glow occasionally
-          if ((r + col * 3) % 7 === 0) {
-            ctx.fillStyle = 'rgba(255,198,110,0.22)';
-            ctx.fillRect(x + 16, y + 30, cellW - 32, cellH - 50);
+          if ((r * 3 + col * 7) % 5 === 0) {
+            ctx.fillStyle = 'rgba(255,215,140,0.25)';
+            ctx.fillRect(x + 18, y + 30, cellW - 36, cellH - 58);
           }
 
-          // Vertical mullion
-          ctx.fillStyle = '#f1f5fa';
-          ctx.fillRect(x, y, 10, cellH);
-          ctx.fillRect(x + cellW - 6, y, 6, cellH);
+          // Dark aluminum frame + vertical mullion
+          ctx.strokeStyle = '#2d3744';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(x + 12, y + 24, cellW - 24, cellH - 46);
+          ctx.fillStyle = '#2d3744';
+          ctx.fillRect(x + cellW / 2 - 2, y + 24, 4, cellH - 46);
         }
 
-        // Ledge highlight
-        ctx.fillStyle = '#eef2f7';
-        ctx.fillRect(0, y + cellH - 12, 512, 12);
+        // Crisp sill highlight
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, y + cellH - 20, 512, 6);
       }
 
-      return finishTexture(c, repeatX || 3, repeatY || 2);
+      return finishTexture(c, repeatX || 3, repeatY || 1);
     },
 
     createAcademicFacade: function (wallColor, windowColor, repeatX, repeatY) {
